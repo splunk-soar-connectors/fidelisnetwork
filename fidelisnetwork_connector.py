@@ -97,7 +97,10 @@ class FidelisnetworkConnector(BaseConnector):
 
         headers = {"Content-Type": "application/json"}
 
-        if self._state.get("x_uid") is None or self.get_action_identifier() == self.ACTION_ID_TEST_CONNECTIVITY:
+        if (
+            self._state.get("x_uid") is None
+            or self.get_action_identifier() == self.ACTION_ID_TEST_CONNECTIVITY
+        ):
             config = self.get_config()
             self.save_progress(APP_PROG_CONNECTING_TO_FIDELIS.format(self._base_url))
             username = config["username"].strip()
@@ -105,7 +108,9 @@ class FidelisnetworkConnector(BaseConnector):
             data = json.dumps({"user": username, "password": password})
             endpoint = "j/rest/v2/access/token/"
 
-            ret_val, response = self._make_rest_call(endpoint, action_result, data=data, method="post", headers=headers)
+            ret_val, response = self._make_rest_call(
+                endpoint, action_result, data=data, method="post", headers=headers
+            )
 
             if phantom.is_fail(ret_val):
                 return headers
@@ -121,9 +126,19 @@ class FidelisnetworkConnector(BaseConnector):
         if response.status_code == 200:
             return RetVal(phantom.APP_SUCCESS, {})
         elif response.status_code == 401:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, "Unauthorized. Invalid username or password"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, "Unauthorized. Invalid username or password"
+                ),
+                None,
+            )
 
-        return RetVal(action_result.set_status(phantom.APP_ERROR, "Empty response and no information in the header"), None)
+        return RetVal(
+            action_result.set_status(
+                phantom.APP_ERROR, "Empty response and no information in the header"
+            ),
+            None,
+        )
 
     def _process_html_response(self, response, action_result):
         # An html response, treat it like an error
@@ -156,7 +171,12 @@ class FidelisnetworkConnector(BaseConnector):
             resp_json = r.json()
         except Exception as ex:
             self.debug_print(f"Exception in _download_file_to_vault: {ex}")
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Unable to parse JSON response. Error: {ex!s}"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Unable to parse JSON response. Error: {ex!s}"
+                ),
+                None,
+            )
 
         # Please specify the status codes here
         if 200 <= r.status_code < 399:
@@ -166,12 +186,18 @@ class FidelisnetworkConnector(BaseConnector):
             message = resp_json["detailMessage"]
             if "Unauthorized access from Java with invalid session" in resp_json["detailMessage"]:
                 message = FIDELIS_TEST_CONN_MSG
-            elif any(error_msg in resp_json["detailMessage"] for error_msg in FIDELIS_ERROR_STRINGS):
+            elif any(
+                error_msg in resp_json["detailMessage"] for error_msg in FIDELIS_ERROR_STRINGS
+            ):
                 message = "Please enter valid Alert ID [Numeric]"
         # You should process the error returned in the json
         else:
             message = "Error from server. Status Code: {} Data from server: {}".format(
-                r.status_code, r.text.encode("ascii", "backslashreplace").decode("unicode-escape").replace("{", "{{").replace("}", "}}")
+                r.status_code,
+                r.text.encode("ascii", "backslashreplace")
+                .decode("unicode-escape")
+                .replace("{", "{{")
+                .replace("}", "}}"),
             )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
@@ -210,13 +236,17 @@ class FidelisnetworkConnector(BaseConnector):
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
-    def _make_rest_call(self, endpoint, action_result, headers=None, params=None, data=None, method="get", **kwargs):
+    def _make_rest_call(
+        self, endpoint, action_result, headers=None, params=None, data=None, method="get", **kwargs
+    ):
         # **kwargs can be any additional parameters that requests.request accepts
         resp_json = None
         try:
             request_func = getattr(requests, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json
+            )
 
         # Create a URL to connect to
         url = self._base_url + endpoint
@@ -233,7 +263,9 @@ class FidelisnetworkConnector(BaseConnector):
                 # Retry the same rest call one more time to checking for avoiding token random behavior
                 if self._retry_one_more:
                     self._retry_one_more = False  # make it to false to avoid rest call after one time (prevents recursive loop)
-                    return self._make_rest_call(endpoint, action_result, headers, params, data, method, **kwargs)
+                    return self._make_rest_call(
+                        endpoint, action_result, headers, params, data, method, **kwargs
+                    )
 
                 if self._retry_header:
                     if self._state.get("x_uid"):
@@ -245,12 +277,19 @@ class FidelisnetworkConnector(BaseConnector):
                 # Retry the same rest call one more time with latest headers for avoiding token random behavior
                 if self._retry_with_latest_header:
                     self._retry_with_latest_header = False  # make it to false to avoid rest call after one time (prevents recursive loop)
-                    return self._make_rest_call(endpoint, action_result, headers, params, data, method, **kwargs)
+                    return self._make_rest_call(
+                        endpoint, action_result, headers, params, data, method, **kwargs
+                    )
                 self._retry_access_token = False  # make it to false to avoid getting access token after one time (prevents recursive loop)
 
         except Exception as ex:
             self.debug_print(f"Exception in _make_rest_call: {ex}")
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Error Connecting to server. Details: {ex!s}"), resp_json)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Error Connecting to server. Details: {ex!s}"
+                ),
+                resp_json,
+            )
 
         return self._process_response(r, action_result)
 
@@ -290,13 +329,20 @@ class FidelisnetworkConnector(BaseConnector):
             if parameter <= 0:
                 if allow_zero:
                     if parameter < 0:
-                        action_result.set_status(phantom.APP_ERROR, FIDELIS_LIMIT_VALIDATION_ALLOW_ZERO_MSG.format(parameter=key))
+                        action_result.set_status(
+                            phantom.APP_ERROR,
+                            FIDELIS_LIMIT_VALIDATION_ALLOW_ZERO_MSG.format(parameter=key),
+                        )
                         return None
                 else:
-                    action_result.set_status(phantom.APP_ERROR, FIDELIS_LIMIT_VALIDATION_MSG.format(parameter=key))
+                    action_result.set_status(
+                        phantom.APP_ERROR, FIDELIS_LIMIT_VALIDATION_MSG.format(parameter=key)
+                    )
                     return None
         except Exception as e:
-            self.debug_print(f"Integer validation failed. Error occurred while validating integer value. Error: {e!s}")
+            self.debug_print(
+                f"Integer validation failed. Error occurred while validating integer value. Error: {e!s}"
+            )
             if allow_zero:
                 error_text = FIDELIS_LIMIT_VALIDATION_ALLOW_ZERO_MSG.format(parameter=key)
             else:
@@ -311,7 +357,10 @@ class FidelisnetworkConnector(BaseConnector):
             datetime.strptime(time, "%Y-%m-%d %H:%M:%S")
             return True
         except Exception as e:
-            action_result.set_status(phantom.APP_ERROR, f"Wrong format for '{time}' please use this '%Y-%m-%d %H:%M:%S' format. Exception : {e}")
+            action_result.set_status(
+                phantom.APP_ERROR,
+                f"Wrong format for '{time}' please use this '%Y-%m-%d %H:%M:%S' format. Exception : {e}",
+            )
             return False
 
     def _list_alerts(self, param):
@@ -328,7 +377,12 @@ class FidelisnetworkConnector(BaseConnector):
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        order = [{"column": param.get("column", "ALERT_TIME"), "direction": param.get("direction", "DESC")}]
+        order = [
+            {
+                "column": param.get("column", "ALERT_TIME"),
+                "direction": param.get("direction", "DESC"),
+            }
+        ]
 
         limit = self._validate_integers(action_result, param.get("limit", 100), "limit")
         if limit is None:
@@ -356,7 +410,14 @@ class FidelisnetworkConnector(BaseConnector):
 
         data = json.dumps(
             {
-                "columns": ["ALERT_ID", "ALERT_TIME", "SEVERITY", "HOST_IP", "SUMMARY", "ALERT_TYPE"],
+                "columns": [
+                    "ALERT_ID",
+                    "ALERT_TIME",
+                    "SEVERITY",
+                    "HOST_IP",
+                    "SUMMARY",
+                    "ALERT_TYPE",
+                ],
                 "order": order,
                 "pagination": pagination,
                 "timeSettings": time_settings,
@@ -367,7 +428,9 @@ class FidelisnetworkConnector(BaseConnector):
 
         endpoint = "j/rest/v1/alert/search/"
 
-        ret_val, resp_json = self._make_rest_call(endpoint, action_result, data=data, method="post", headers=headers)
+        ret_val, resp_json = self._make_rest_call(
+            endpoint, action_result, data=data, method="post", headers=headers
+        )
         if not ret_val and not resp_json:
             return action_result.get_status()
 
@@ -378,7 +441,9 @@ class FidelisnetworkConnector(BaseConnector):
         total_alert = len(resp_json.get("aaData"))
         summary["total_alerts"] = total_alert
 
-        return action_result.set_status(phantom.APP_SUCCESS, FIDELIS_SUCC_LIST_ALERTS.format(total_alert))
+        return action_result.set_status(
+            phantom.APP_SUCCESS, FIDELIS_SUCC_LIST_ALERTS.format(total_alert)
+        )
 
     def _get_alert_details(self, param):
         """Get alert detail
@@ -436,7 +501,9 @@ class FidelisnetworkConnector(BaseConnector):
         alert_ids = list(filter(None, alert_ids))
 
         if not (len(alert_ids)):
-            return action_result.set_status(phantom.APP_ERROR, FIDELIS_ALERT_ID_VALIDATION_MSG.format(parameter="alert_id"))
+            return action_result.set_status(
+                phantom.APP_ERROR, FIDELIS_ALERT_ID_VALIDATION_MSG.format(parameter="alert_id")
+            )
 
         validated_alert_ids = []
         for alert_id in alert_ids:
@@ -450,7 +517,9 @@ class FidelisnetworkConnector(BaseConnector):
 
         endpoint = "j/rest/v1/alert/delete/"
 
-        ret_val, resp_json = self._make_rest_call(endpoint, action_result, data=data, method="post", headers=headers)
+        ret_val, resp_json = self._make_rest_call(
+            endpoint, action_result, data=data, method="post", headers=headers
+        )
 
         if not ret_val and not resp_json:
             return action_result.get_status()
