@@ -25,7 +25,7 @@ from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
 # imports specific to this connector
-from fidelisnetwork_consts import *
+import fidelisnetwork_consts as consts
 
 
 class RetVal(tuple):
@@ -102,7 +102,7 @@ class FidelisnetworkConnector(BaseConnector):
             or self.get_action_identifier() == self.ACTION_ID_TEST_CONNECTIVITY
         ):
             config = self.get_config()
-            self.save_progress(APP_PROG_CONNECTING_TO_FIDELIS.format(self._base_url))
+            self.save_progress(consts.APP_PROG_CONNECTING_TO_FIDELIS.format(self._base_url))
             username = config["username"].strip()
             password = config["password"].strip()
             data = json.dumps({"user": username, "password": password})
@@ -185,9 +185,10 @@ class FidelisnetworkConnector(BaseConnector):
         if "detailMessage" in resp_json and "errorCode" in resp_json:
             message = resp_json["detailMessage"]
             if "Unauthorized access from Java with invalid session" in resp_json["detailMessage"]:
-                message = FIDELIS_TEST_CONN_MSG
+                message = consts.FIDELIS_TEST_CONN_MSG
             elif any(
-                error_msg in resp_json["detailMessage"] for error_msg in FIDELIS_ERROR_STRINGS
+                error_msg in resp_json["detailMessage"]
+                for error_msg in consts.FIDELIS_ERROR_STRINGS
             ):
                 message = "Please enter valid Alert ID [Numeric]"
         # You should process the error returned in the json
@@ -301,15 +302,15 @@ class FidelisnetworkConnector(BaseConnector):
         """
 
         action_result = self.add_action_result(ActionResult(dict(param)))
-        self.save_progress(FIDELIS_PROG_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.FIDELIS_PROG_USING_BASE_URL, base_url=self._base_url)
 
         headers = self._login(action_result)
 
         if not headers.get("x-uid"):
-            self.save_progress(FIDELIS_ERROR_CONNECTIVITY_TEST)
+            self.save_progress(consts.FIDELIS_ERROR_CONNECTIVITY_TEST)
             return action_result.get_status()
 
-        self.save_progress(FIDELIS_SUCC_CONNECTIVITY_TEST)
+        self.save_progress(consts.FIDELIS_SUCC_CONNECTIVITY_TEST)
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _validate_integers(self, action_result, parameter, key, allow_zero=False):
@@ -331,12 +332,12 @@ class FidelisnetworkConnector(BaseConnector):
                     if parameter < 0:
                         action_result.set_status(
                             phantom.APP_ERROR,
-                            FIDELIS_LIMIT_VALIDATION_ALLOW_ZERO_MSG.format(parameter=key),
+                            consts.FIDELIS_LIMIT_VALIDATION_ALLOW_ZERO_MSG.format(parameter=key),
                         )
                         return None
                 else:
                     action_result.set_status(
-                        phantom.APP_ERROR, FIDELIS_LIMIT_VALIDATION_MSG.format(parameter=key)
+                        phantom.APP_ERROR, consts.FIDELIS_LIMIT_VALIDATION_MSG.format(parameter=key)
                     )
                     return None
         except Exception as e:
@@ -344,9 +345,9 @@ class FidelisnetworkConnector(BaseConnector):
                 f"Integer validation failed. Error occurred while validating integer value. Error: {e!s}"
             )
             if allow_zero:
-                error_text = FIDELIS_LIMIT_VALIDATION_ALLOW_ZERO_MSG.format(parameter=key)
+                error_text = consts.FIDELIS_LIMIT_VALIDATION_ALLOW_ZERO_MSG.format(parameter=key)
             else:
-                error_text = FIDELIS_LIMIT_VALIDATION_MSG.format(parameter=key)
+                error_text = consts.FIDELIS_LIMIT_VALIDATION_MSG.format(parameter=key)
             action_result.set_status(phantom.APP_ERROR, error_text)
             return None
 
@@ -442,7 +443,7 @@ class FidelisnetworkConnector(BaseConnector):
         summary["total_alerts"] = total_alert
 
         return action_result.set_status(
-            phantom.APP_SUCCESS, FIDELIS_SUCC_LIST_ALERTS.format(total_alert)
+            phantom.APP_SUCCESS, consts.FIDELIS_SUCC_LIST_ALERTS.format(total_alert)
         )
 
     def _get_alert_details(self, param):
@@ -477,7 +478,7 @@ class FidelisnetworkConnector(BaseConnector):
         summary = action_result.update_summary({})
         summary["alert_id"] = "Fetched details of {} alert".format(resp_json.get("alertId"))
 
-        return action_result.set_status(phantom.APP_SUCCESS, FIDELIS_SUCC_GET_ALERT_DETAILS)
+        return action_result.set_status(phantom.APP_SUCCESS, consts.FIDELIS_SUCC_GET_ALERT_DETAILS)
 
     def _delete_alert(self, param):
         """Delete alert
@@ -502,7 +503,8 @@ class FidelisnetworkConnector(BaseConnector):
 
         if not (alert_ids):
             return action_result.set_status(
-                phantom.APP_ERROR, FIDELIS_ALERT_ID_VALIDATION_MSG.format(parameter="alert_id")
+                phantom.APP_ERROR,
+                consts.FIDELIS_ALERT_ID_VALIDATION_MSG.format(parameter="alert_id"),
             )
 
         validated_alert_ids = []
@@ -533,7 +535,7 @@ class FidelisnetworkConnector(BaseConnector):
         summary = action_result.update_summary({})
         summary["alert_ids"] = f"Deleted {len(alert_ids)} alerts from Fidelis Network"
 
-        return action_result.set_status(phantom.APP_SUCCESS, FIDELIS_SUCC_DELETE_ALERTS)
+        return action_result.set_status(phantom.APP_SUCCESS, consts.FIDELIS_SUCC_DELETE_ALERTS)
 
     def handle_action(self, param):
         """Get current action identifier and call member function of its own to handle the action.
