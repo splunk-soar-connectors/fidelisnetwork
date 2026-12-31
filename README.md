@@ -1,7 +1,7 @@
 # Fidelis Network
 
 Publisher: Splunk <br>
-Connector Version: 1.0.7 <br>
+Connector Version: 1.0.8 <br>
 Product Vendor: Fidelis Cybersecurity <br>
 Product Name: Fidelis Network <br>
 Minimum Product Version: 7.0.0
