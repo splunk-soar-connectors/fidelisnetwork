@@ -1,4 +1,4 @@
-# File: fidelisnetwork_connector.py
+# This source file is fidelisnetwork_connector.py.
 #
 # Copyright (c) 2022-2026 Splunk Inc.
 #
@@ -564,9 +564,6 @@ class FidelisnetworkConnector(BaseConnector):
 
 if __name__ == "__main__":
     import sys
-
-    # import pudb
-    # pudb.set_trace()
 
     if len(sys.argv) < 2:
         print("No test json specified as input")

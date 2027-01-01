@@ -1,4 +1,4 @@
-# File: fidelisnetwork_consts.py
+# This source file is fidelisnetwork_consts.py.
 #
 # Copyright (c) 2022-2026 Splunk Inc.
 #
